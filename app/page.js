@@ -125,7 +125,9 @@ export default function Home() {
     if (cr.status === 401) return setAuth(false);
     const c = await cr.json();
     setCols(c);
-    setForm(Object.fromEntries(c.columns.map((k) => [k, k === c.nameCol ? nice(q) : ''])));
+    setForm(Object.fromEntries(c.columns.map((k) => [
+      k, k === c.nameCol ? nice(q) : k === c.serialCol && c.nextSerial != null ? String(c.nextSerial) : '',
+    ])));
     setAddErr('');
     setAdding(true);
   };

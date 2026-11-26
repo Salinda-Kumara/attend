@@ -11,14 +11,26 @@ async function getColumns() {
   // people added by hand also get a contact number
   if (!keys.some((k) => /contact|phone|mobile/i.test(k))) keys.push(CONTACT);
   const nameCol = keys.find((k) => /name/i.test(k)) || keys[0];
-  return { columns: keys, nameCol };
+  const serialCol = keys.find((k) => /serial/i.test(k));
+  return { columns: keys, nameCol, serialCol };
+}
+
+// One past the highest numeric serial already in use
+async function nextSerial(serialCol) {
+  if (!serialCol) return null;
+  const { rows } = await pool.query(
+    `SELECT MAX((data->>$1)::int) AS max FROM people WHERE data->>$1 ~ '^[0-9]+$'`,
+    [serialCol]
+  );
+  return rows[0].max == null ? 1 : rows[0].max + 1;
 }
 
 // Field list for the "add person" form
 export async function GET(req) {
   if (!isStaff(req)) return unauthorized();
   await ensureSchema();
-  return Response.json(await getColumns());
+  const cols = await getColumns();
+  return Response.json({ ...cols, nextSerial: await nextSerial(cols.serialCol) });
 }
 
 // Add someone who is not in the list (optionally mark them present right away)
